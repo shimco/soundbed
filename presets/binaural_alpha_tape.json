@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Binaural Alpha Focus Tape (7.83Hz)",
+  "description": "Grounding Schumann binaural bed paired with warm analog tape hiss. Use headphones for the binaural effect.",
+  "frequency_info": "Carrier: 174.0 Hz | Beat: 7.83 Hz (Schumann resonance)",
   "seed": 783,
   "gain_db": -2.5,
   "softness": 0.38,

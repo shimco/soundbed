@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Wind Gusts",
+  "description": "Evolving outdoor wind turbulence with slow FBM gusts and distant whistling resonance.",
+  "frequency_info": "Turbulence 140 - 980 Hz | Whistle resonance 540 - 960 Hz",
   "seed": 204,
   "gain_db": -2.0,
   "softness": 0.25,

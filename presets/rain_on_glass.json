@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Rain on Glass",
+  "description": "Gentle rain wash with filtered-noise glass droplets, faint tape warmth, and subtle room glue.",
+  "frequency_info": "Rain wash 280 Hz - 4.6 kHz | Droplets 1.6 - 5.2 kHz",
   "seed": 42,
   "gain_db": -2.0,
   "softness": 0.3,

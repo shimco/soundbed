@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Cozy Fireplace",
+  "description": "Convective hearth rumble, warm lapping flames, and clustered woody crackle bursts in an intimate room.",
+  "frequency_info": "Rumble <165 Hz | Flames 210 - 550 Hz | Snaps 950 Hz - 5.6 kHz",
   "seed": 77,
   "gain_db": -2.0,
   "softness": 0.32,

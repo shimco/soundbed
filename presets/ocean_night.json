@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Ocean at Night",
+  "description": "Slow non-repeating rolling surf with deep low-end swells and receding foam hiss.",
+  "frequency_info": "Surf swell <1.3 kHz | Foam >1.2 kHz | Cycle ~8.5 s (incommensurate)",
   "seed": 313,
   "gain_db": -2.0,
   "softness": 0.35,

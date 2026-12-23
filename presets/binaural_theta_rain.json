@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Binaural Theta Rain (10Hz -> 6Hz)",
+  "description": "Evolving binaural sweep layered gently over rain on glass. Use headphones for the binaural effect.",
+  "frequency_info": "Carrier: 136.1 Hz (Om) | Beat: 10.0 Hz -> 6.0 Hz (Alpha -> Theta)",
   "seed": 512,
   "gain_db": -2.5,
   "softness": 0.35,

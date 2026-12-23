@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Warm Vinyl 33",
+  "description": "Warm 33⅓ RPM record texture with stylus hiss, low turntable rumble, periodic dust ticks, and soft pops.",
+  "frequency_info": "Hiss >700 Hz | Rumble <65 Hz | Rotation 0.556 rev/s (33⅓ RPM)",
   "seed": 108,
   "gain_db": -2.0,
   "softness": 0.28,

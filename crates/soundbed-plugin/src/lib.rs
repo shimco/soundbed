@@ -292,6 +292,7 @@ impl Default for SoundbedParams {
 struct UiState {
     preset_path: String,
     status: String,
+    active_seed: u64,
 }
 
 struct RealtimeRack {
@@ -390,6 +391,7 @@ impl Default for SoundbedPlugin {
             ui_state: Arc::new(Mutex::new(UiState {
                 preset_path: "presets/rain_on_glass.json".to_string(),
                 status: "Ready — toggle single or multiple layers.".to_string(),
+                active_seed: DEFAULT_SEED,
             })),
             rack: RealtimeRack::new(48_000.0, DEFAULT_SEED),
         }
@@ -399,7 +401,7 @@ impl Default for SoundbedPlugin {
 impl Plugin for SoundbedPlugin {
     const NAME: &'static str = "Soundbed";
     const VENDOR: &'static str = "Amplify Strategies";
-    const URL: &'static str = "https://github.com/graham/soundbed";
+    const URL: &'static str = "https://github.com/shimco/soundbed";
     const EMAIL: &'static str = "graham@amplifystrategies.com";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
@@ -733,14 +735,17 @@ fn draw_editor(
                 if ui.button("Load JSON").clicked() {
                     let path = st.preset_path.clone();
                     match load_preset_into_params(Path::new(&path), setter, p) {
-                        Ok(name) => st.status = format!("Loaded '{name}'"),
+                        Ok((name, seed)) => {
+                            st.active_seed = seed;
+                            st.status = format!("Loaded '{name}' (seed={seed})");
+                        }
                         Err(err) => st.status = format!("Load error: {err}"),
                     }
                 }
                 if ui.button("Save JSON").clicked() {
                     let path = st.preset_path.clone();
-                    match export_preset(p).save_json(Path::new(&path)) {
-                        Ok(()) => st.status = format!("Saved '{path}'"),
+                    match export_preset(p, st.active_seed).save_json(Path::new(&path)) {
+                        Ok(()) => st.status = format!("Saved '{path}' (seed={})", st.active_seed),
                         Err(err) => st.status = format!("Save error: {err}"),
                     }
                 }
@@ -801,8 +806,9 @@ fn load_preset_into_params(
     path: &Path,
     setter: &ParamSetter,
     p: &SoundbedParams,
-) -> Result<String, String> {
+) -> Result<(String, u64), String> {
     let preset = Preset::load_json(path)?;
+    let seed = preset.seed;
     set_float(setter, &p.gain_db, preset.gain_db);
     set_float(setter, &p.softness, preset.softness);
     set_float(setter, &p.width, preset.width);
@@ -904,10 +910,10 @@ fn load_preset_into_params(
             }
         }
     }
-    Ok(preset.name)
+    Ok((preset.name, seed))
 }
 
-fn export_preset(p: &SoundbedParams) -> Preset {
+fn export_preset(p: &SoundbedParams, seed: u64) -> Preset {
     let mut layers = Vec::new();
     if p.rain_on.value() {
         layers.push(LayerConfig::Rain {
@@ -978,7 +984,7 @@ fn export_preset(p: &SoundbedParams) -> Preset {
         name: "Custom Plugin Preset".to_string(),
         description: "Saved from the Soundbed CLAP/VST3 plugin.".to_string(),
         frequency_info: String::new(),
-        seed: DEFAULT_SEED,
+        seed,
         gain_db: p.gain_db.value(),
         softness: p.softness.value(),
         width: p.width.value(),

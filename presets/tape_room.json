@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "name": "Tape & Quiet Room",
+  "description": "Soft analog tape hiss with gentle 50 Hz mains hum, subtle flutter drift, and natural room air.",
+  "frequency_info": "Hiss 95 Hz - 5.6 kHz | Hum 50 Hz + 2nd harmonic",
   "seed": 19,
   "gain_db": -1.5,
   "softness": 0.4,
