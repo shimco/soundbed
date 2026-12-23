@@ -9,8 +9,8 @@ pub mod preset;
 pub mod rng;
 
 use dsp::{
-    correlate_stereo, db_to_gain, gain_to_db, soft_clip, BrownNoise, EarlyReflections, OnePoleLp,
-    PinkNoise,
+    correlate_stereo, db_to_gain, gain_to_db, soft_clip, BrownNoise, OnePoleLp, PinkNoise,
+    RoomSpace,
 };
 use layers::Layer;
 use preset::Preset;
@@ -47,7 +47,7 @@ pub struct Engine {
     layers: Vec<Layer>,
     soft_lp_l: OnePoleLp,
     soft_lp_r: OnePoleLp,
-    early_ref: EarlyReflections,
+    room_space: RoomSpace,
 }
 
 impl Engine {
@@ -97,7 +97,7 @@ impl Engine {
             // Subtle stereo mic asymmetry (~3% tilt offset) for natural field-recorded width.
             soft_lp_l: OnePoleLp::new(sr, base_cutoff * 0.985),
             soft_lp_r: OnePoleLp::new(sr, base_cutoff * 1.015),
-            early_ref: EarlyReflections::new(sr),
+            room_space: RoomSpace::new(sr),
         })
     }
 
@@ -153,7 +153,7 @@ impl Engine {
         r = self.soft_lp_r.process(r);
 
         if self.room > 0.001 {
-            let (rl, rr) = self.early_ref.process(l, r, self.room);
+            let (rl, rr) = self.room_space.process(l, r, self.room);
             l = rl;
             r = rr;
         }

@@ -197,17 +197,82 @@ pub fn correlate_stereo(n_l: f32, n_r: f32, width: f32) -> (f32, f32) {
     (out_l, out_r)
 }
 
-/// Lightweight fixed stereo early-reflection taps (not a heavy algorithmic reverb).
+/// Lightweight, damped stereo room reverb (fixed early reflections + 2 combs + 1 allpass/ch).
+///
+/// Designed purely for subtle "captured in a real space" cohesion; set `room = 0.0`
+/// to bypass cleanly when sending into an external reverb.
 #[derive(Clone, Debug)]
-pub struct EarlyReflections {
+struct DampedComb {
+    buf: Vec<f32>,
+    pos: usize,
+    filter_store: f32,
+    feedback: f32,
+    damp: f32,
+}
+
+impl DampedComb {
+    fn new(len: usize, feedback: f32, damp: f32) -> Self {
+        Self {
+            buf: vec![0.0; len.max(8)],
+            pos: 0,
+            filter_store: 0.0,
+            feedback,
+            damp,
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, input: f32) -> f32 {
+        let out = self.buf[self.pos];
+        self.filter_store = flush_denormal(out * (1.0 - self.damp) + self.filter_store * self.damp);
+        self.buf[self.pos] = flush_denormal(input + self.filter_store * self.feedback);
+        self.pos = (self.pos + 1) % self.buf.len();
+        out
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Allpass {
+    buf: Vec<f32>,
+    pos: usize,
+    gain: f32,
+}
+
+impl Allpass {
+    fn new(len: usize, gain: f32) -> Self {
+        Self {
+            buf: vec![0.0; len.max(4)],
+            pos: 0,
+            gain,
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, input: f32) -> f32 {
+        let buf_out = self.buf[self.pos];
+        let out = buf_out - input;
+        self.buf[self.pos] = flush_denormal(input + buf_out * self.gain);
+        self.pos = (self.pos + 1) % self.buf.len();
+        out
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct RoomSpace {
     buf_l: Vec<f32>,
     buf_r: Vec<f32>,
     pos: usize,
     taps_l: [(usize, f32); 4],
     taps_r: [(usize, f32); 4],
+    comb_l1: DampedComb,
+    comb_l2: DampedComb,
+    comb_r1: DampedComb,
+    comb_r2: DampedComb,
+    ap_l: Allpass,
+    ap_r: Allpass,
 }
 
-impl EarlyReflections {
+impl RoomSpace {
     pub fn new(sample_rate: f32) -> Self {
         let ms = |m: f32| ((m * 0.001 * sample_rate).round() as usize).max(1);
         let max_len = ms(60.0) + 1;
@@ -216,17 +281,24 @@ impl EarlyReflections {
             buf_r: vec![0.0; max_len],
             pos: 0,
             taps_l: [
-                (ms(7.3), 0.36),
-                (ms(17.9), 0.24),
-                (ms(31.1), 0.16),
-                (ms(47.3), 0.11),
+                (ms(7.3), 0.34),
+                (ms(17.9), 0.22),
+                (ms(31.1), 0.14),
+                (ms(47.3), 0.09),
             ],
             taps_r: [
-                (ms(11.7), 0.35),
-                (ms(22.3), 0.23),
-                (ms(35.9), 0.15),
-                (ms(53.1), 0.10),
+                (ms(11.7), 0.33),
+                (ms(22.3), 0.21),
+                (ms(35.9), 0.13),
+                (ms(53.1), 0.09),
             ],
+            // Mutually prime-ish lengths for smooth, non-metallic room decay.
+            comb_l1: DampedComb::new(ms(29.7), 0.72, 0.42),
+            comb_l2: DampedComb::new(ms(37.1), 0.70, 0.45),
+            comb_r1: DampedComb::new(ms(31.3), 0.72, 0.42),
+            comb_r2: DampedComb::new(ms(40.9), 0.70, 0.45),
+            ap_l: Allpass::new(ms(5.1), 0.5),
+            ap_r: Allpass::new(ms(6.7), 0.5),
         }
     }
 
@@ -236,17 +308,16 @@ impl EarlyReflections {
         self.buf_l[self.pos] = l;
         self.buf_r[self.pos] = r;
 
-        let mut wet_l = 0.0_f32;
-        let mut wet_r = 0.0_f32;
+        let mut er_l = 0.0_f32;
+        let mut er_r = 0.0_f32;
         for (i, &(d, g)) in self.taps_l.iter().enumerate() {
             let idx = (self.pos + len - d) % len;
-            // Subtle cross-feed between L and R for natural room width.
             let src = if i % 2 == 0 {
                 self.buf_l[idx]
             } else {
                 self.buf_r[idx]
             };
-            wet_l += src * g;
+            er_l += src * g;
         }
         for (i, &(d, g)) in self.taps_r.iter().enumerate() {
             let idx = (self.pos + len - d) % len;
@@ -255,11 +326,23 @@ impl EarlyReflections {
             } else {
                 self.buf_l[idx]
             };
-            wet_r += src * g;
+            er_r += src * g;
         }
-
         self.pos = (self.pos + 1) % len;
-        let a = amount.clamp(0.0, 1.0) * 0.55;
+
+        // Gentle diffuse tail fed from a lightly cross-mixed input.
+        let tail_in_l = l * 0.55 + r * 0.25 + er_l * 0.2;
+        let tail_in_r = r * 0.55 + l * 0.25 + er_r * 0.2;
+        let tail_l = self
+            .ap_l
+            .process(0.5 * (self.comb_l1.process(tail_in_l) + self.comb_l2.process(tail_in_l)));
+        let tail_r = self
+            .ap_r
+            .process(0.5 * (self.comb_r1.process(tail_in_r) + self.comb_r2.process(tail_in_r)));
+
+        let wet_l = er_l * 0.45 + tail_l * 0.35;
+        let wet_r = er_r * 0.45 + tail_r * 0.35;
+        let a = amount.clamp(0.0, 1.0) * 0.65;
         (l + wet_l * a, r + wet_r * a)
     }
 }
