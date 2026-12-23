@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/soundbed-core",
+    "crates/soundbed-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/graham/soundbed"
+authors = ["Graham <graham@amplifystrategies.com>"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+hound = "3.5"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

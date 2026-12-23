@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "name": "Rain on Glass",
+  "seed": 42,
+  "gain_db": -2.0,
+  "softness": 0.3,
+  "width": 0.9,
+  "room": 0.3,
+  "fade_in_ms": 300.0,
+  "fade_out_ms": 750.0,
+  "layers": [
+    {
+      "type": "rain",
+      "level": 0.85,
+      "intensity": 0.55,
+      "density": 0.65,
+      "surface": "glass",
+      "swell": 0.5
+    },
+    {
+      "type": "tape",
+      "level": 0.25,
+      "hiss": 0.4,
+      "hum_hz": 50.0,
+      "hum_level": 0.0,
+      "warmth": 0.75,
+      "flutter": 0.1
+    }
+  ]
+}

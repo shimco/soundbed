@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "name": "Warm Vinyl 33",
+  "seed": 108,
+  "gain_db": -2.0,
+  "softness": 0.28,
+  "width": 0.75,
+  "room": 0.0,
+  "fade_in_ms": 150.0,
+  "fade_out_ms": 400.0,
+  "layers": [
+    {
+      "type": "vinyl",
+      "level": 0.9,
+      "hiss": 0.55,
+      "crackle": 0.65,
+      "pops": 0.55,
+      "rumble": 0.5,
+      "rpm": "rpm33"
+    }
+  ]
+}

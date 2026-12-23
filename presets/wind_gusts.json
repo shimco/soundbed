@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "Wind Gusts",
+  "seed": 204,
+  "gain_db": -2.0,
+  "softness": 0.25,
+  "width": 0.95,
+  "room": 0.1,
+  "fade_in_ms": 400.0,
+  "fade_out_ms": 900.0,
+  "layers": [
+    {
+      "type": "wind",
+      "level": 0.9,
+      "speed": 0.55,
+      "gusts": 0.75,
+      "whistle": 0.22
+    }
+  ]
+}

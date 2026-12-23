@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "Cozy Fireplace",
+  "seed": 77,
+  "gain_db": -2.0,
+  "softness": 0.32,
+  "width": 0.8,
+  "room": 0.35,
+  "fade_in_ms": 300.0,
+  "fade_out_ms": 800.0,
+  "layers": [
+    {
+      "type": "fireplace",
+      "level": 0.9,
+      "rumble": 0.75,
+      "flames": 0.65,
+      "crackle": 0.6
+    }
+  ]
+}
