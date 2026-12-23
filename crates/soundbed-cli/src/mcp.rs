@@ -194,6 +194,8 @@ fn tool_list_presets(args: &Value) -> Result<Value, String> {
             Ok(p) => json!({
                 "path": path.display().to_string(),
                 "name": p.name,
+                "description": p.description,
+                "frequency_info": p.frequency_info,
                 "seed": p.seed,
                 "layers": p.layers.len()
             }),

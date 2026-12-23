@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "name": "Pure Schumann Resonance (7.83 Hz)",
+  "description": "Standalone grounding binaural bed tuned to the Earth's Schumann fundamental. Use headphones for the binaural effect.",
+  "frequency_info": "Carrier: 220.0 Hz (A3) | Beat: 7.83 Hz (Alpha-Theta border — grounding / flow)",
+  "seed": 7830,
+  "gain_db": -4.0,
+  "softness": 0.35,
+  "width": 1.0,
+  "room": 0.0,
+  "air": 0.0,
+  "fade_in_ms": 600.0,
+  "fade_out_ms": 1200.0,
+  "layers": [
+    {
+      "type": "binaural",
+      "level": 0.85,
+      "carrier_hz": 220.0,
+      "beat_hz": 7.83,
+      "beat_end_hz": null,
+      "warmth": 0.55,
+      "drift": 0.4,
+      "sway": 0.28
+    }
+  ]
+}

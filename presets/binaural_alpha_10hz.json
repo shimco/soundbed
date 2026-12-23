@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "name": "Pure Alpha Focus (10 Hz)",
+  "description": "Standalone clear binaural bed for relaxed focus and study beats. Use headphones for the binaural effect.",
+  "frequency_info": "Carrier: 256.0 Hz (C4) | Beat: 10.0 Hz (Alpha, 8-12 Hz — calm focus)",
+  "seed": 1010,
+  "gain_db": -4.5,
+  "softness": 0.32,
+  "width": 1.0,
+  "room": 0.0,
+  "air": 0.0,
+  "fade_in_ms": 500.0,
+  "fade_out_ms": 1000.0,
+  "layers": [
+    {
+      "type": "binaural",
+      "level": 0.85,
+      "carrier_hz": 256.0,
+      "beat_hz": 10.0,
+      "beat_end_hz": null,
+      "warmth": 0.5,
+      "drift": 0.35,
+      "sway": 0.25
+    }
+  ]
+}

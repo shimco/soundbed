@@ -262,13 +262,21 @@ fn run() -> Result<(), String> {
                 entries.sort();
                 for path in entries {
                     match Preset::load_json(&path) {
-                        Ok(p) => println!(
-                            "{}  —  {} ({} layer(s), seed={})",
-                            path.display(),
-                            p.name,
-                            p.layers.len(),
-                            p.seed
-                        ),
+                        Ok(p) => {
+                            println!(
+                                "{}  —  {} ({} layer(s), seed={})",
+                                path.display(),
+                                p.name,
+                                p.layers.len(),
+                                p.seed
+                            );
+                            if !p.frequency_info.is_empty() {
+                                println!("    Hz: {}", p.frequency_info);
+                            }
+                            if !p.description.is_empty() {
+                                println!("    {}", p.description);
+                            }
+                        }
                         Err(err) => println!("{}  —  [INVALID: {err}]", path.display()),
                     }
                 }

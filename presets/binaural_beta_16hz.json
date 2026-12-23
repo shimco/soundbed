@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "name": "Pure Beta Alertness (16 Hz)",
+  "description": "Standalone crisp binaural tone for active concentration and crisp minimalist beds. Use headphones for the binaural effect.",
+  "frequency_info": "Carrier: 320.0 Hz | Beat: 16.0 Hz (Low Beta, 12-18 Hz — alert focus)",
+  "seed": 1616,
+  "gain_db": -5.0,
+  "softness": 0.28,
+  "width": 1.0,
+  "room": 0.0,
+  "air": 0.0,
+  "fade_in_ms": 500.0,
+  "fade_out_ms": 1000.0,
+  "layers": [
+    {
+      "type": "binaural",
+      "level": 0.8,
+      "carrier_hz": 320.0,
+      "beat_hz": 16.0,
+      "beat_end_hz": null,
+      "warmth": 0.45,
+      "drift": 0.3,
+      "sway": 0.2
+    }
+  ]
+}

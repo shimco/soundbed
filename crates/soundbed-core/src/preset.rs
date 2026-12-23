@@ -11,6 +11,12 @@ pub struct Preset {
     #[serde(default = "default_schema_version")]
     pub schema_version: u32,
     pub name: String,
+    /// Human-readable description shown in CLI, MCP, and plugin GUI.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Optional frequency/band metadata (e.g. "174 Hz carrier, 7.83 Hz Schumann beat").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub frequency_info: String,
     #[serde(default = "default_seed")]
     pub seed: u64,
     /// Master output trim in decibels.
@@ -205,6 +211,10 @@ impl Default for Preset {
         Self {
             schema_version: SCHEMA_VERSION,
             name: "Rain on Glass".to_string(),
+            description: "Gentle rain wash with soft filtered-noise droplets on a window pane."
+                .to_string(),
+            frequency_info: "Broadband rain wash (280 Hz - 4.6 kHz), droplets 1.6 - 5.2 kHz"
+                .to_string(),
             seed: 42,
             gain_db: -3.0,
             softness: 0.35,

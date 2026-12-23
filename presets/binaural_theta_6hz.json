@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "name": "Pure Theta Drift (6 Hz)",
+  "description": "Standalone warm binaural pad for dreamy lo-fi atmospheres and meditation. Use headphones for the binaural effect.",
+  "frequency_info": "Carrier: 174.0 Hz | Beat: 6.0 Hz (Theta, 4-8 Hz — creativity / deep calm)",
+  "seed": 606,
+  "gain_db": -4.0,
+  "softness": 0.38,
+  "width": 1.0,
+  "room": 0.0,
+  "air": 0.0,
+  "fade_in_ms": 600.0,
+  "fade_out_ms": 1200.0,
+  "layers": [
+    {
+      "type": "binaural",
+      "level": 0.85,
+      "carrier_hz": 174.0,
+      "beat_hz": 6.0,
+      "beat_end_hz": null,
+      "warmth": 0.6,
+      "drift": 0.45,
+      "sway": 0.3
+    }
+  ]
+}
