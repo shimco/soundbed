@@ -131,7 +131,7 @@ struct SoundbedParams {
 impl Default for SoundbedParams {
     fn default() -> Self {
         Self {
-            editor_state: EguiState::from_size(760, 560),
+            editor_state: EguiState::from_size(920, 610),
             gain_db: FloatParam::new(
                 "Gain",
                 -3.0,
@@ -703,104 +703,104 @@ fn draw_editor(
                 });
             ui.add_space(10.0);
 
-            // Scrollable full-width layer cards
-            let footer_reserve = 56.0;
-            egui::ScrollArea::vertical()
-                .max_height((ui.available_height() - footer_reserve).max(160.0))
-                .show(ui, |ui| {
-                    layer_card(
-                        ui,
-                        setter,
-                        &p.rain_on,
-                        "Rain",
-                        "280 Hz - 4.6 kHz wash  ·  1.6 - 5.2 kHz glass droplets",
-                        |ui| {
-                            rotary_knob(ui, setter, "LEVEL", &p.rain_level);
-                            rotary_knob(ui, setter, "INTENSITY", &p.rain_intensity);
-                            rotary_knob(ui, setter, "DENSITY", &p.rain_density);
-                        },
-                    );
-                    layer_card(
-                        ui,
-                        setter,
-                        &p.vinyl_on,
-                        "Vinyl (33⅓ RPM)",
-                        ">700 Hz hiss  ·  <65 Hz rumble  ·  periodic dust ticks & soft pops",
-                        |ui| {
-                            rotary_knob(ui, setter, "LEVEL", &p.vinyl_level);
-                            rotary_knob(ui, setter, "HISS", &p.vinyl_hiss);
-                            rotary_knob(ui, setter, "CRACKLE", &p.vinyl_crackle);
-                            rotary_knob(ui, setter, "POPS", &p.vinyl_pops);
-                        },
-                    );
-                    layer_card(
-                        ui,
-                        setter,
-                        &p.fire_on,
-                        "Fireplace",
-                        "<165 Hz rumble  ·  210 - 550 Hz flames  ·  wood-snap crackle",
-                        |ui| {
-                            rotary_knob(ui, setter, "LEVEL", &p.fire_level);
-                            rotary_knob(ui, setter, "CRACKLE", &p.fire_crackle);
-                        },
-                    );
-                    layer_card(
-                        ui,
-                        setter,
-                        &p.tape_on,
-                        "Tape & Room Tone",
-                        "95 Hz - 5 kHz hiss  ·  50 Hz mains hum  ·  subtle flutter drift",
-                        |ui| {
-                            rotary_knob(ui, setter, "LEVEL", &p.tape_level);
-                            rotary_knob(ui, setter, "HISS", &p.tape_hiss);
-                            rotary_knob(ui, setter, "HUM", &p.tape_hum);
-                        },
-                    );
-                    layer_card(
-                        ui,
-                        setter,
-                        &p.wind_on,
-                        "Wind",
-                        "140 - 980 Hz drifting bandpass turbulence & organic gusts",
-                        |ui| {
-                            rotary_knob(ui, setter, "LEVEL", &p.wind_level);
-                            rotary_knob(ui, setter, "SPEED", &p.wind_speed);
-                            rotary_knob(ui, setter, "GUSTS", &p.wind_gusts);
-                        },
-                    );
-                    layer_card(
-                        ui,
-                        setter,
-                        &p.ocean_on,
-                        "Ocean Surf",
-                        "<1.3 kHz rolling swells  ·  >1.2 kHz receding foam hiss",
-                        |ui| {
-                            rotary_knob(ui, setter, "LEVEL", &p.ocean_level);
-                            rotary_knob(ui, setter, "PERIOD", &p.ocean_period);
-                            rotary_knob(ui, setter, "FOAM", &p.ocean_foam);
-                        },
-                    );
-                    let band = binaural_band_label(p.bin_beat_hz.value());
-                    let bin_desc = format!(
-                        "{:.1} Hz carrier  ·  {:.2} Hz beat — {band} (headphones)",
-                        p.bin_carrier_hz.value(),
-                        p.bin_beat_hz.value()
-                    );
-                    layer_card(ui, setter, &p.bin_on, "Binaural Beats", &bin_desc, |ui| {
-                        rotary_knob(ui, setter, "LEVEL", &p.bin_level);
-                        rotary_knob(ui, setter, "CARRIER", &p.bin_carrier_hz);
-                        rotary_knob(ui, setter, "BEAT", &p.bin_beat_hz);
-                        rotary_knob(ui, setter, "WARMTH", &p.bin_warmth);
-                        rotary_knob(ui, setter, "DRIFT", &p.bin_drift);
-                        rotary_knob(ui, setter, "SWAY", &p.bin_sway);
-                    });
-                });
+            // 2-column zero-scroll grid: all 7 layers always visible at once
+            ui.columns(2, |cols| {
+                layer_card(
+                    &mut cols[0],
+                    setter,
+                    &p.rain_on,
+                    "Rain",
+                    "280 Hz–4.6 kHz wash · glass droplets",
+                    |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.rain_level);
+                        rotary_knob(ui, setter, "INTENSITY", &p.rain_intensity);
+                        rotary_knob(ui, setter, "DENSITY", &p.rain_density);
+                    },
+                );
+                layer_card(
+                    &mut cols[0],
+                    setter,
+                    &p.fire_on,
+                    "Fireplace",
+                    "<165 Hz rumble · 210–550 Hz flames · snaps",
+                    |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.fire_level);
+                        rotary_knob(ui, setter, "CRACKLE", &p.fire_crackle);
+                    },
+                );
+                layer_card(
+                    &mut cols[0],
+                    setter,
+                    &p.wind_on,
+                    "Wind",
+                    "140–980 Hz drifting gusts & turbulence",
+                    |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.wind_level);
+                        rotary_knob(ui, setter, "SPEED", &p.wind_speed);
+                        rotary_knob(ui, setter, "GUSTS", &p.wind_gusts);
+                    },
+                );
 
-            ui.add_space(6.0);
+                layer_card(
+                    &mut cols[1],
+                    setter,
+                    &p.vinyl_on,
+                    "Vinyl (33⅓ RPM)",
+                    ">700 Hz hiss · <65 Hz rumble · ticks/pops",
+                    |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.vinyl_level);
+                        rotary_knob(ui, setter, "HISS", &p.vinyl_hiss);
+                        rotary_knob(ui, setter, "CRACKLE", &p.vinyl_crackle);
+                        rotary_knob(ui, setter, "POPS", &p.vinyl_pops);
+                    },
+                );
+                layer_card(
+                    &mut cols[1],
+                    setter,
+                    &p.tape_on,
+                    "Tape & Room Tone",
+                    "95 Hz–5 kHz hiss · 50 Hz hum · flutter",
+                    |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.tape_level);
+                        rotary_knob(ui, setter, "HISS", &p.tape_hiss);
+                        rotary_knob(ui, setter, "HUM", &p.tape_hum);
+                    },
+                );
+                layer_card(
+                    &mut cols[1],
+                    setter,
+                    &p.ocean_on,
+                    "Ocean Surf",
+                    "<1.3 kHz swells · >1.2 kHz receding foam",
+                    |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.ocean_level);
+                        rotary_knob(ui, setter, "PERIOD", &p.ocean_period);
+                        rotary_knob(ui, setter, "FOAM", &p.ocean_foam);
+                    },
+                );
+            });
+
+            // Full-width Binaural Beats card across the bottom
+            let band = binaural_band_label(p.bin_beat_hz.value());
+            let bin_desc = format!(
+                "{:.1} Hz carrier · {:.2} Hz beat — {band} (headphones)",
+                p.bin_carrier_hz.value(),
+                p.bin_beat_hz.value()
+            );
+            layer_card(ui, setter, &p.bin_on, "Binaural Beats", &bin_desc, |ui| {
+                rotary_knob(ui, setter, "LEVEL", &p.bin_level);
+                rotary_knob(ui, setter, "CARRIER", &p.bin_carrier_hz);
+                rotary_knob(ui, setter, "BEAT", &p.bin_beat_hz);
+                rotary_knob(ui, setter, "WARMTH", &p.bin_warmth);
+                rotary_knob(ui, setter, "DRIFT", &p.bin_drift);
+                rotary_knob(ui, setter, "SWAY", &p.bin_sway);
+            });
+
+            ui.add_space(4.0);
             if let Ok(mut st) = ui_state.lock() {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new("Preset").color(TEXT_MUTED).size(12.0));
-                    let path_width = (ui.available_width() - 160.0).max(160.0);
+                    let path_width = (ui.available_width() - 210.0).max(180.0);
                     ui.add_sized(
                         [path_width, 24.0],
                         egui::TextEdit::singleline(&mut st.preset_path),
@@ -874,9 +874,9 @@ fn layer_card(
                 );
             });
             if enabled {
-                ui.add_space(8.0);
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 18.0;
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 10.0;
                     controls(ui);
                 });
             }
@@ -887,70 +887,76 @@ fn layer_card(
 /// Compact vertical-drag rotary knob drawn purely with `egui::Painter` (zero extra deps).
 fn rotary_knob(ui: &mut egui::Ui, setter: &ParamSetter, label: &str, param: &FloatParam) {
     let size = 34.0;
+    let cell_w = 72.0;
+    let cell_h = 68.0;
     let mut val = param.modulated_normalized_value();
 
-    ui.vertical_centered(|ui| {
-        ui.set_min_width(64.0);
-        let (rect, resp) =
-            ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::click_and_drag());
+    ui.allocate_ui_with_layout(
+        egui::vec2(cell_w, cell_h),
+        egui::Layout::top_down(egui::Align::Center),
+        |ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            let (rect, resp) =
+                ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::click_and_drag());
 
-        if resp.drag_started() {
-            setter.begin_set_parameter(param);
-        }
-        if resp.dragged() {
-            let delta = -resp.drag_delta().y * 0.005;
-            val = (val + delta).clamp(0.0, 1.0);
-            setter.set_parameter_normalized(param, val);
-        }
-        if resp.drag_stopped() {
-            setter.end_set_parameter(param);
-        }
-        if resp.double_clicked() {
-            setter.begin_set_parameter(param);
-            setter.set_parameter_normalized(param, param.default_normalized_value());
-            setter.end_set_parameter(param);
-            val = param.default_normalized_value();
-        }
+            if resp.drag_started() {
+                setter.begin_set_parameter(param);
+            }
+            if resp.dragged() {
+                let delta = -resp.drag_delta().y * 0.005;
+                val = (val + delta).clamp(0.0, 1.0);
+                setter.set_parameter_normalized(param, val);
+            }
+            if resp.drag_stopped() {
+                setter.end_set_parameter(param);
+            }
+            if resp.double_clicked() {
+                setter.begin_set_parameter(param);
+                setter.set_parameter_normalized(param, param.default_normalized_value());
+                setter.end_set_parameter(param);
+                val = param.default_normalized_value();
+            }
 
-        let painter = ui.painter();
-        let center = rect.center();
-        let radius = size * 0.44;
-        let start_angle = 135.0_f32.to_radians();
-        let sweep = 270.0_f32.to_radians();
-        let end_angle = start_angle + sweep * val;
+            let painter = ui.painter();
+            let center = rect.center();
+            let radius = size * 0.44;
+            let start_angle = 135.0_f32.to_radians();
+            let sweep = 270.0_f32.to_radians();
+            let end_angle = start_angle + sweep * val;
 
-        // Track arc
-        draw_arc(
-            painter,
-            center,
-            radius,
-            start_angle,
-            start_angle + sweep,
-            egui::Stroke::new(3.0_f32, egui::Color32::from_rgb(56, 62, 72)),
-        );
-        // Active value arc
-        if val > 0.005 {
+            // Track arc
             draw_arc(
                 painter,
                 center,
                 radius,
                 start_angle,
-                end_angle,
-                egui::Stroke::new(3.0_f32, ACCENT),
+                start_angle + sweep,
+                egui::Stroke::new(3.0_f32, egui::Color32::from_rgb(56, 62, 72)),
             );
-        }
-        // Knob body + indicator line
-        painter.circle_filled(center, radius * 0.72, egui::Color32::from_rgb(42, 46, 54));
-        let tip = center + egui::vec2(end_angle.cos(), end_angle.sin()) * (radius * 0.62);
-        painter.line_segment([center, tip], egui::Stroke::new(2.0_f32, TEXT_PRIMARY));
+            // Active value arc
+            if val > 0.005 {
+                draw_arc(
+                    painter,
+                    center,
+                    radius,
+                    start_angle,
+                    end_angle,
+                    egui::Stroke::new(3.0_f32, ACCENT),
+                );
+            }
+            // Knob body + indicator line
+            painter.circle_filled(center, radius * 0.72, egui::Color32::from_rgb(42, 46, 54));
+            let tip = center + egui::vec2(end_angle.cos(), end_angle.sin()) * (radius * 0.62);
+            painter.line_segment([center, tip], egui::Stroke::new(2.0_f32, TEXT_PRIMARY));
 
-        ui.label(egui::RichText::new(label).size(9.5).color(TEXT_MUTED));
-        ui.label(
-            egui::RichText::new(fmt_value(param))
-                .size(10.5)
-                .color(TEXT_PRIMARY),
-        );
-    });
+            ui.label(egui::RichText::new(label).size(9.5).color(TEXT_MUTED));
+            ui.label(
+                egui::RichText::new(fmt_value(param))
+                    .size(10.5)
+                    .color(TEXT_PRIMARY),
+            );
+        },
+    );
 }
 
 fn draw_arc(
