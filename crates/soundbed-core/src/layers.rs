@@ -118,6 +118,7 @@ pub enum Layer {
     Tape(TapeLayer),
     Wind(WindLayer),
     Ocean(OceanLayer),
+    Binaural(BinauralLayer),
 }
 
 impl Layer {
@@ -179,11 +180,30 @@ impl Layer {
                 foam,
                 depth,
             )),
+            LayerConfig::Binaural {
+                level,
+                carrier_hz,
+                beat_hz,
+                beat_end_hz,
+                warmth,
+                drift,
+                sway,
+            } => Layer::Binaural(BinauralLayer::new(
+                sr,
+                seed,
+                level,
+                carrier_hz,
+                beat_hz,
+                beat_end_hz,
+                warmth,
+                drift,
+                sway,
+            )),
         }
     }
 
     #[inline]
-    pub fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, width: f32, progress: f32) -> (f32, f32) {
         match self {
             Layer::Rain(l) => l.process(t, width),
             Layer::Vinyl(l) => l.process(t, width),
@@ -191,6 +211,7 @@ impl Layer {
             Layer::Tape(l) => l.process(t, width),
             Layer::Wind(l) => l.process(t, width),
             Layer::Ocean(l) => l.process(t, width),
+            Layer::Binaural(l) => l.process(t, progress),
         }
     }
 }
@@ -779,6 +800,105 @@ impl OceanLayer {
         (
             (dl * deep_gain + fl * foam_gain) * self.level * 1.15,
             (dr * deep_gain + fr * foam_gain) * self.level * 1.15,
+        )
+    }
+}
+
+/// Evolving binaural beat pad (warm singing-bowl tone, slow beat sweep, subtle L/R sway).
+///
+/// Requires headphones for the binaural perception; on speakers it sums naturally
+/// into a gentle monaural ambient pulse.
+pub struct BinauralLayer {
+    sr: f32,
+    drift_fbm: Fbm1D,
+    sway_fbm: Fbm1D,
+    phase_l: f64,
+    phase_r: f64,
+    lp_l: OnePoleLp,
+    lp_r: OnePoleLp,
+    level: f32,
+    carrier_hz: f32,
+    beat_start_hz: f32,
+    beat_end_hz: Option<f32>,
+    warmth: f32,
+    drift: f32,
+    sway: f32,
+}
+
+impl BinauralLayer {
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        sr: f32,
+        seed: u64,
+        level: f32,
+        carrier_hz: f32,
+        beat_hz: f32,
+        beat_end_hz: Option<f32>,
+        warmth: f32,
+        drift: f32,
+        sway: f32,
+    ) -> Self {
+        let lp_cut = (carrier_hz * (2.6 + 2.0 * warmth.clamp(0.0, 1.0))).clamp(220.0, 4200.0);
+        Self {
+            sr,
+            drift_fbm: Fbm1D::new(seed ^ 0xB14A_0001, 3),
+            sway_fbm: Fbm1D::new(seed ^ 0xB14A_0002, 2),
+            phase_l: 0.0,
+            phase_r: 0.0,
+            lp_l: OnePoleLp::new(sr, lp_cut),
+            lp_r: OnePoleLp::new(sr, lp_cut * 1.02),
+            level: level.clamp(0.0, 1.5),
+            carrier_hz: carrier_hz.clamp(40.0, 1200.0),
+            beat_start_hz: beat_hz.clamp(0.5, 40.0),
+            beat_end_hz: beat_end_hz.map(|hz| hz.clamp(0.5, 40.0)),
+            warmth: warmth.clamp(0.0, 1.0),
+            drift: drift.clamp(0.0, 1.0),
+            sway: sway.clamp(0.0, 1.0),
+        }
+    }
+
+    #[inline]
+    fn process(&mut self, t: f64, progress: f32) -> (f32, f32) {
+        let p = progress.clamp(0.0, 1.0);
+        // Smoothly interpolate beat frequency across the track if beat_end_hz is specified.
+        let base_beat = match self.beat_end_hz {
+            Some(end_hz) => {
+                let s = p * p * (3.0 - 2.0 * p);
+                self.beat_start_hz + (end_hz - self.beat_start_hz) * s
+            }
+            None => self.beat_start_hz,
+        };
+
+        let drift_val = self.drift_fbm.sample(t * 0.06);
+        let beat_hz = (base_beat + drift_val * 0.45 * self.drift).clamp(0.5, 40.0);
+        let carrier = (self.carrier_hz + self.drift_fbm.sample(t * 0.03 + 9.1) * 1.2 * self.drift)
+            .clamp(40.0, 1200.0);
+
+        let freq_l = (carrier - beat_hz * 0.5).max(20.0) as f64;
+        let freq_r = (carrier + beat_hz * 0.5).max(20.0) as f64;
+
+        self.phase_l = (self.phase_l + freq_l / self.sr as f64) % 1.0;
+        self.phase_r = (self.phase_r + freq_r / self.sr as f64) % 1.0;
+
+        let tau = std::f64::consts::TAU;
+        // Subtle 2nd/3rd harmonics soften the clinical sine edge into a warm bowl/pad.
+        let w = self.warmth;
+        let sig_l = ((self.phase_l * tau).sin()
+            + (self.phase_l * tau * 2.0).sin() * (0.14 * w as f64)
+            + (self.phase_l * tau * 3.0).sin() * (0.04 * w as f64)) as f32;
+        let sig_r = ((self.phase_r * tau).sin()
+            + (self.phase_r * tau * 2.0).sin() * (0.14 * w as f64)
+            + (self.phase_r * tau * 3.0).sin() * (0.04 * w as f64)) as f32;
+
+        // Gentle L/R breathing (sway) preserves binaural separation without harsh hard-panning.
+        let sway_mod = self.sway_fbm.sample(t * 0.09) * 0.28 * self.sway;
+        let breathe = 1.0 - 0.12 * self.drift + 0.12 * self.drift * (drift_val * 0.5 + 0.5);
+        let gain_l = 0.24 * self.level * breathe * (1.0 - sway_mod);
+        let gain_r = 0.24 * self.level * breathe * (1.0 + sway_mod);
+
+        (
+            self.lp_l.process(sig_l) * gain_l,
+            self.lp_r.process(sig_r) * gain_r,
         )
     }
 }

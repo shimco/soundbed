@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "name": "Binaural Alpha Focus Tape (7.83Hz)",
+  "seed": 783,
+  "gain_db": -2.5,
+  "softness": 0.38,
+  "width": 0.85,
+  "room": 0.12,
+  "air": 0.18,
+  "fade_in_ms": 400.0,
+  "fade_out_ms": 900.0,
+  "layers": [
+    {
+      "type": "tape",
+      "level": 0.55,
+      "hiss": 0.45,
+      "hum_hz": 50.0,
+      "hum_level": 0.06,
+      "warmth": 0.72,
+      "flutter": 0.25
+    },
+    {
+      "type": "binaural",
+      "level": 0.68,
+      "carrier_hz": 174.0,
+      "beat_hz": 7.83,
+      "beat_end_hz": null,
+      "warmth": 0.55,
+      "drift": 0.45,
+      "sway": 0.3
+    }
+  ]
+}

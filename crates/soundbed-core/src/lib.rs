@@ -8,10 +8,13 @@ pub mod layers;
 pub mod preset;
 pub mod rng;
 
-use dsp::{db_to_gain, gain_to_db, soft_clip, EarlyReflections, OnePoleLp};
+use dsp::{
+    correlate_stereo, db_to_gain, gain_to_db, soft_clip, BrownNoise, EarlyReflections, OnePoleLp,
+    PinkNoise,
+};
 use layers::Layer;
 use preset::Preset;
-use rng::Rng;
+use rng::{Fbm1D, Rng};
 
 /// Summary metrics for an offline render (used by CLI `--json` and future MCP).
 #[derive(Clone, Debug, serde::Serialize)]
@@ -28,10 +31,19 @@ pub struct RenderStats {
 pub struct Engine {
     sample_rate: f32,
     frame_index: u64,
+    total_frames: Option<u64>,
     seed: u64,
     master_gain: f32,
     width: f32,
     room: f32,
+    air: f32,
+    base_cutoff: f32,
+    macro_fbm: Fbm1D,
+    air_rng: Rng,
+    air_brown: BrownNoise,
+    air_pink_l: PinkNoise,
+    air_pink_r: PinkNoise,
+    air_lp: OnePoleLp,
     layers: Vec<Layer>,
     soft_lp_l: OnePoleLp,
     soft_lp_r: OnePoleLp,
@@ -63,18 +75,28 @@ impl Engine {
             .collect();
 
         // Map softness [0.0..1.0] exponentially from 18 kHz (crisp) down to 1.2 kHz (mellow).
-        let cutoff = 18_000.0 * (1200.0_f32 / 18_000.0).powf(preset.softness.clamp(0.0, 1.0));
+        let base_cutoff = 18_000.0 * (1200.0_f32 / 18_000.0).powf(preset.softness.clamp(0.0, 1.0));
 
         Ok(Self {
             sample_rate: sr,
             frame_index: 0,
+            total_frames: None,
             seed,
             master_gain: db_to_gain(preset.gain_db),
             width: preset.width.clamp(0.0, 1.0),
             room: preset.room.clamp(0.0, 1.0),
+            air: preset.air.clamp(0.0, 1.0),
+            base_cutoff,
+            macro_fbm: Fbm1D::new(seed ^ 0xA1F0_5511, 3),
+            air_rng: root_rng.derive(0xA1F0),
+            air_brown: BrownNoise::default(),
+            air_pink_l: PinkNoise::default(),
+            air_pink_r: PinkNoise::default(),
+            air_lp: OnePoleLp::new(sr, 160.0),
             layers,
-            soft_lp_l: OnePoleLp::new(sr, cutoff),
-            soft_lp_r: OnePoleLp::new(sr, cutoff),
+            // Subtle stereo mic asymmetry (~3% tilt offset) for natural field-recorded width.
+            soft_lp_l: OnePoleLp::new(sr, base_cutoff * 0.985),
+            soft_lp_r: OnePoleLp::new(sr, base_cutoff * 1.015),
             early_ref: EarlyReflections::new(sr),
         })
     }
@@ -87,14 +109,44 @@ impl Engine {
     #[inline]
     pub fn process_frame(&mut self) -> (f32, f32) {
         let t = self.frame_index as f64 / self.sample_rate as f64;
+        let progress = match self.total_frames {
+            Some(total) if total > 0 => (self.frame_index as f32 / total as f32).clamp(0.0, 1.0),
+            // In continuous real-time mode, gently cycle evolution over 3 minutes.
+            _ => ((t % 180.0) / 180.0) as f32,
+        };
+        let frame_idx = self.frame_index;
         self.frame_index = self.frame_index.wrapping_add(1);
 
         let mut l = 0.0_f32;
         let mut r = 0.0_f32;
         for layer in &mut self.layers {
-            let (ll, lr) = layer.process(t, self.width);
+            let (ll, lr) = layer.process(t, self.width, progress);
             l += ll;
             r += lr;
+        }
+
+        // Subtle field-recording atmosphere: faint distant low rumble + soft living air.
+        if self.air > 0.001 {
+            let air_breath = 0.72 + 0.28 * self.macro_fbm.sample_01(t * 0.045);
+            let low = self
+                .air_lp
+                .process(self.air_brown.process(self.air_rng.next_bipolar()))
+                * 0.065;
+            let pl = self.air_pink_l.process(self.air_rng.next_bipolar()) * 0.032;
+            let pr = self.air_pink_r.process(self.air_rng.next_bipolar()) * 0.032;
+            let (al, ar) = correlate_stereo(pl, pr, self.width);
+            let g = self.air * air_breath;
+            l += (low + al) * g;
+            r += (low + ar) * g;
+        }
+
+        // Update slow macro brightness drift every 64 frames to keep CPU flat.
+        if frame_idx & 63 == 0 {
+            let drift = 1.0 + 0.08 * self.macro_fbm.sample(t * 0.03 + 17.3);
+            self.soft_lp_l
+                .set_cutoff(self.sample_rate, self.base_cutoff * 0.985 * drift);
+            self.soft_lp_r
+                .set_cutoff(self.sample_rate, self.base_cutoff * 1.015 * drift);
         }
 
         l = self.soft_lp_l.process(l);
@@ -123,6 +175,7 @@ impl Engine {
             return Err("duration_sec must be > 0".to_string());
         }
         let frames = (duration_sec * self.sample_rate as f64).round() as usize;
+        self.total_frames = Some(frames as u64);
         let fade_in_frames =
             ((fade_in_ms.max(0.0) * 0.001 * self.sample_rate).round() as usize).min(frames);
         let fade_out_frames =
@@ -216,6 +269,15 @@ mod tests {
                     wave_period_sec: 6.0,
                     foam: 0.5,
                     depth: 0.5,
+                },
+                LayerConfig::Binaural {
+                    level: 0.5,
+                    carrier_hz: 174.0,
+                    beat_hz: 10.0,
+                    beat_end_hz: Some(6.0),
+                    warmth: 0.6,
+                    drift: 0.5,
+                    sway: 0.35,
                 },
             ],
             ..Preset::default()

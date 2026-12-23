@@ -25,6 +25,9 @@ pub struct Preset {
     /// Lightweight early-reflection room placement (`0.0` = dry, `1.0` = intimate room).
     #[serde(default)]
     pub room: f32,
+    /// Subtle field-recording atmosphere (distant low air + slow environmental floor, `0.0..=1.0`).
+    #[serde(default = "default_air")]
+    pub air: f32,
     #[serde(default = "default_fade_in_ms")]
     pub fade_in_ms: f32,
     #[serde(default = "default_fade_out_ms")]
@@ -64,6 +67,15 @@ fn default_hum_hz() -> f32 {
 }
 fn default_wave_period() -> f32 {
     8.5
+}
+fn default_air() -> f32 {
+    0.15
+}
+fn default_carrier_hz() -> f32 {
+    174.0
+}
+fn default_beat_hz() -> f32 {
+    7.83
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -166,6 +178,26 @@ pub enum LayerConfig {
         #[serde(default = "default_half")]
         depth: f32,
     },
+    Binaural {
+        #[serde(default = "default_level")]
+        level: f32,
+        #[serde(default = "default_carrier_hz")]
+        carrier_hz: f32,
+        #[serde(default = "default_beat_hz")]
+        beat_hz: f32,
+        /// Optional target beat frequency for slow evolution over the track/render.
+        #[serde(default)]
+        beat_end_hz: Option<f32>,
+        /// Soft harmonic warmth (`0.0` = pure sine, `1.0` = warm singing-bowl overtones).
+        #[serde(default = "default_half")]
+        warmth: f32,
+        /// Subtle organic breathing in pitch/beat rate (`0.0..=1.0`).
+        #[serde(default = "default_half")]
+        drift: f32,
+        /// Gentle L/R amplitude breathing (`0.0..=1.0`, keeps binaural separation intact).
+        #[serde(default)]
+        sway: f32,
+    },
 }
 
 impl Default for Preset {
@@ -178,6 +210,7 @@ impl Default for Preset {
             softness: 0.35,
             width: 0.85,
             room: 0.25,
+            air: default_air(),
             fade_in_ms: 250.0,
             fade_out_ms: 500.0,
             layers: vec![LayerConfig::Rain {
@@ -242,6 +275,9 @@ impl Preset {
         }
         if !self.room.is_finite() || !(0.0..=1.0).contains(&self.room) {
             return Err("room must be in [0.0, 1.0]".to_string());
+        }
+        if !self.air.is_finite() || !(0.0..=1.0).contains(&self.air) {
+            return Err("air must be in [0.0, 1.0]".to_string());
         }
         if !self.fade_in_ms.is_finite() || self.fade_in_ms < 0.0 {
             return Err("fade_in_ms must be finite and >= 0.0".to_string());
@@ -334,6 +370,37 @@ impl Preset {
                     finite_check("depth", depth)?;
                     if !wave_period_sec.is_finite() || wave_period_sec < 2.0 {
                         return Err(format!("layer {i} (ocean): wave_period_sec must be >= 2.0"));
+                    }
+                }
+                LayerConfig::Binaural {
+                    level,
+                    carrier_hz,
+                    beat_hz,
+                    beat_end_hz,
+                    warmth,
+                    drift,
+                    sway,
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("warmth", warmth)?;
+                    finite_check("drift", drift)?;
+                    finite_check("sway", sway)?;
+                    if !carrier_hz.is_finite() || !(40.0..=1200.0).contains(&carrier_hz) {
+                        return Err(format!(
+                            "layer {i} (binaural): carrier_hz must be in [40, 1200]"
+                        ));
+                    }
+                    if !beat_hz.is_finite() || !(0.5..=40.0).contains(&beat_hz) {
+                        return Err(format!(
+                            "layer {i} (binaural): beat_hz must be in [0.5, 40]"
+                        ));
+                    }
+                    if let Some(end_hz) = beat_end_hz {
+                        if !end_hz.is_finite() || !(0.5..=40.0).contains(&end_hz) {
+                            return Err(format!(
+                                "layer {i} (binaural): beat_end_hz must be in [0.5, 40]"
+                            ));
+                        }
                     }
                 }
             }
