@@ -38,6 +38,28 @@ cargo build --release
 - `presets/wind_gusts.json` — Evolving wind gusts with distant whistling resonance
 - `presets/ocean_night.json` — Slow rolling surf and receding foam with night air
 
+## Plugin (CLAP + VST3 for Ableton Live 12 & SoundCraft)
+
+Build and bundle native Apple Silicon plugins (4.0 MB each, zero bundled WAVs):
+
+```bash
+cargo xtask bundle soundbed-plugin --release
+cp -R target/bundled/Soundbed.clap ~/Library/Audio/Plug-Ins/CLAP/
+cp -R target/bundled/Soundbed.vst3 ~/Library/Audio/Plug-Ins/VST3/
+```
+
+Includes toggleable single- or multi-layer stacking (`Rain`, `Vinyl`, `Fireplace`, `Tape`, `Wind`, `Ocean`, `Binaural`), live descriptions and Hz readouts per layer, and shared `.json` preset Load/Save.
+
+## MCP Server
+
+Drive `soundbed` directly from AI agents alongside `soundcraft-cli mcp`:
+
+```bash
+./target/release/soundbed mcp
+```
+
+Tools: `list_presets`, `get_preset`, `save_preset`, `render_soundbed`.
+
 ## Development
 
 ```bash

@@ -1,0 +1,16 @@
+[package]
+name = "soundbed-plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLAP + VST3 plugin wrapper for the soundbed procedural ambient & lo-fi DSP core."
+
+[lib]
+name = "soundbed_plugin"
+crate-type = ["cdylib"]
+
+[dependencies]
+soundbed-core = { path = "../soundbed-core" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git" }
+serde_json.workspace = true

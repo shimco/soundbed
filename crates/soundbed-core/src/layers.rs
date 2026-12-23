@@ -236,7 +236,14 @@ pub struct RainLayer {
 }
 
 impl RainLayer {
-    fn new(
+    pub fn set_params(&mut self, level: f32, intensity: f32, density: f32, swell: f32) {
+        self.level = level.clamp(0.0, 1.5);
+        self.intensity = intensity.clamp(0.0, 1.0);
+        self.density = density.clamp(0.0, 1.0);
+        self.swell = swell.clamp(0.0, 1.0);
+    }
+
+    pub fn new(
         sr: f32,
         seed: u64,
         level: f32,
@@ -271,7 +278,7 @@ impl RainLayer {
     }
 
     #[inline]
-    fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
         let mod_swell =
             1.0 - self.swell * 0.35 + self.swell * 0.35 * self.swell_fbm.sample_01(t * 0.08);
         let wl = self.wash_lp_l.process(
@@ -375,8 +382,16 @@ pub struct VinylLayer {
 }
 
 impl VinylLayer {
+    pub fn set_params(&mut self, level: f32, hiss: f32, crackle: f32, pops: f32, rumble: f32) {
+        self.level = level.clamp(0.0, 1.5);
+        self.hiss = hiss.clamp(0.0, 1.0);
+        self.crackle = crackle.clamp(0.0, 1.0);
+        self.pops = pops.clamp(0.0, 1.0);
+        self.rumble = rumble.clamp(0.0, 1.0);
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn new(
+    pub fn new(
         sr: f32,
         seed: u64,
         level: f32,
@@ -413,7 +428,7 @@ impl VinylLayer {
     }
 
     #[inline]
-    fn process(&mut self, _t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, _t: f64, width: f32) -> (f32, f32) {
         let hl = self
             .hiss_hp_l
             .process(self.pink_l.process(self.rng.next_bipolar()));
@@ -495,7 +510,14 @@ pub struct FireplaceLayer {
 }
 
 impl FireplaceLayer {
-    fn new(sr: f32, seed: u64, level: f32, rumble: f32, flames: f32, crackle: f32) -> Self {
+    pub fn set_params(&mut self, level: f32, rumble: f32, flames: f32, crackle: f32) {
+        self.level = level.clamp(0.0, 1.5);
+        self.rumble = rumble.clamp(0.0, 1.0);
+        self.flames = flames.clamp(0.0, 1.0);
+        self.crackle = crackle.clamp(0.0, 1.0);
+    }
+
+    pub fn new(sr: f32, seed: u64, level: f32, rumble: f32, flames: f32, crackle: f32) -> Self {
         Self {
             sr,
             rng: Rng::new(seed),
@@ -517,7 +539,7 @@ impl FireplaceLayer {
     }
 
     #[inline]
-    fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
         let lap = 0.55 + 0.45 * self.lap_fbm.sample_01(t * 1.15);
         let bl = self
             .rumble_lp_l
@@ -597,8 +619,15 @@ pub struct TapeLayer {
 }
 
 impl TapeLayer {
+    pub fn set_params(&mut self, level: f32, hiss: f32, hum_level: f32, flutter: f32) {
+        self.level = level.clamp(0.0, 1.5);
+        self.hiss = hiss.clamp(0.0, 1.0);
+        self.hum_level = hum_level.clamp(0.0, 1.0);
+        self.flutter = flutter.clamp(0.0, 1.0);
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn new(
+    pub fn new(
         sr: f32,
         seed: u64,
         level: f32,
@@ -628,7 +657,7 @@ impl TapeLayer {
     }
 
     #[inline]
-    fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
         let drift = 1.0 + self.flutter * 0.25 * self.drift_fbm.sample(t * 2.1);
         let nl = self.lp_l.process(
             self.hp_l
@@ -676,7 +705,14 @@ pub struct WindLayer {
 }
 
 impl WindLayer {
-    fn new(sr: f32, seed: u64, level: f32, speed: f32, gusts: f32, whistle: f32) -> Self {
+    pub fn set_params(&mut self, level: f32, speed: f32, gusts: f32, whistle: f32) {
+        self.level = level.clamp(0.0, 1.5);
+        self.speed = speed.clamp(0.0, 1.0);
+        self.gusts = gusts.clamp(0.0, 1.0);
+        self.whistle = whistle.clamp(0.0, 1.0);
+    }
+
+    pub fn new(sr: f32, seed: u64, level: f32, speed: f32, gusts: f32, whistle: f32) -> Self {
         Self {
             sr,
             rng: Rng::new(seed),
@@ -695,7 +731,7 @@ impl WindLayer {
     }
 
     #[inline]
-    fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
         let rate = (0.08 + 0.25 * self.speed) as f64;
         let gl = self.gust_fbm_l.sample_01(t * rate);
         let gr = self.gust_fbm_r.sample_01(t * rate + 4.3);
@@ -751,7 +787,21 @@ pub struct OceanLayer {
 }
 
 impl OceanLayer {
-    fn new(sr: f32, seed: u64, level: f32, wave_period_sec: f32, foam: f32, depth: f32) -> Self {
+    pub fn set_params(&mut self, level: f32, wave_period_sec: f32, foam: f32, depth: f32) {
+        self.level = level.clamp(0.0, 1.5);
+        self.wave_period_sec = (wave_period_sec as f64).max(2.0);
+        self.foam = foam.clamp(0.0, 1.0);
+        self.depth = depth.clamp(0.0, 1.0);
+    }
+
+    pub fn new(
+        sr: f32,
+        seed: u64,
+        level: f32,
+        wave_period_sec: f32,
+        foam: f32,
+        depth: f32,
+    ) -> Self {
         Self {
             sr,
             rng: Rng::new(seed),
@@ -772,7 +822,7 @@ impl OceanLayer {
     }
 
     #[inline]
-    fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, width: f32) -> (f32, f32) {
         // Combine two incommensurate cycles + FBM so waves never sound mechanical.
         let warp = self.drift_fbm.sample(t * 0.05) as f64 * 0.45;
         let phase_a = ((t / self.wave_period_sec + warp) * std::f64::consts::TAU).sin() as f32;
@@ -826,8 +876,25 @@ pub struct BinauralLayer {
 }
 
 impl BinauralLayer {
+    pub fn set_params(
+        &mut self,
+        level: f32,
+        carrier_hz: f32,
+        beat_hz: f32,
+        warmth: f32,
+        drift: f32,
+        sway: f32,
+    ) {
+        self.level = level.clamp(0.0, 1.5);
+        self.carrier_hz = carrier_hz.clamp(40.0, 1200.0);
+        self.beat_start_hz = beat_hz.clamp(0.5, 40.0);
+        self.warmth = warmth.clamp(0.0, 1.0);
+        self.drift = drift.clamp(0.0, 1.0);
+        self.sway = sway.clamp(0.0, 1.0);
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn new(
+    pub fn new(
         sr: f32,
         seed: u64,
         level: f32,
@@ -858,7 +925,7 @@ impl BinauralLayer {
     }
 
     #[inline]
-    fn process(&mut self, t: f64, progress: f32) -> (f32, f32) {
+    pub fn process(&mut self, t: f64, progress: f32) -> (f32, f32) {
         let p = progress.clamp(0.0, 1.0);
         // Smoothly interpolate beat frequency across the track if beat_end_hz is specified.
         let base_beat = match self.beat_end_hz {

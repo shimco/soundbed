@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/soundbed-core",
     "crates/soundbed-cli",
+    "crates/soundbed-plugin",
+    "xtask",
 ]
 
 [workspace.package]
