@@ -400,7 +400,7 @@ impl Default for SoundbedPlugin {
 
 impl Plugin for SoundbedPlugin {
     const NAME: &'static str = "Soundbed";
-    const VENDOR: &'static str = "shimco";
+    const VENDOR: &'static str = "Shimco";
     const URL: &'static str = "https://github.com/shimco/soundbed";
     const EMAIL: &'static str = "828092+shimco@users.noreply.github.com";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -634,7 +634,7 @@ fn apply_theme(ctx: &egui::Context) {
     visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(48, 54, 64);
     visuals.widgets.active.bg_fill = ACCENT;
     visuals.selection.bg_fill = ACCENT.linear_multiply(0.35);
-    visuals.selection.stroke = egui::Stroke::new(1.0, ACCENT);
+    visuals.selection.stroke = egui::Stroke::new(1.0_f32, ACCENT);
     ctx.set_visuals(visuals);
 }
 
@@ -688,7 +688,7 @@ fn draw_editor(
             // Master knob strip (fits cleanly across full width, zero clipping)
             egui::Frame::new()
                 .fill(CARD_BG)
-                .stroke(egui::Stroke::new(1.0, BORDER))
+                .stroke(egui::Stroke::new(1.0_f32, BORDER))
                 .corner_radius(6.0)
                 .inner_margin(egui::Margin::symmetric(14, 10))
                 .show(ui, |ui| {
@@ -841,9 +841,9 @@ fn layer_card(
     let mut enabled = toggle.value();
     let bg = if enabled { CARD_BG_ACTIVE } else { CARD_BG };
     let stroke = if enabled {
-        egui::Stroke::new(1.0, ACCENT.linear_multiply(0.65))
+        egui::Stroke::new(1.0_f32, ACCENT.linear_multiply(0.65))
     } else {
-        egui::Stroke::new(1.0, BORDER)
+        egui::Stroke::new(1.0_f32, BORDER)
     };
     let title_color = if enabled { TEXT_PRIMARY } else { TEXT_MUTED };
 
@@ -926,7 +926,7 @@ fn rotary_knob(ui: &mut egui::Ui, setter: &ParamSetter, label: &str, param: &Flo
             radius,
             start_angle,
             start_angle + sweep,
-            egui::Stroke::new(3.0, egui::Color32::from_rgb(56, 62, 72)),
+            egui::Stroke::new(3.0_f32, egui::Color32::from_rgb(56, 62, 72)),
         );
         // Active value arc
         if val > 0.005 {
@@ -936,13 +936,13 @@ fn rotary_knob(ui: &mut egui::Ui, setter: &ParamSetter, label: &str, param: &Flo
                 radius,
                 start_angle,
                 end_angle,
-                egui::Stroke::new(3.0, ACCENT),
+                egui::Stroke::new(3.0_f32, ACCENT),
             );
         }
         // Knob body + indicator line
         painter.circle_filled(center, radius * 0.72, egui::Color32::from_rgb(42, 46, 54));
         let tip = center + egui::vec2(end_angle.cos(), end_angle.sin()) * (radius * 0.62);
-        painter.line_segment([center, tip], egui::Stroke::new(2.0, TEXT_PRIMARY));
+        painter.line_segment([center, tip], egui::Stroke::new(2.0_f32, TEXT_PRIMARY));
 
         ui.label(egui::RichText::new(label).size(9.5).color(TEXT_MUTED));
         ui.label(
