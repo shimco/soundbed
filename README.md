@@ -104,7 +104,7 @@ cargo clippy -p soundbed-core -p soundbed-cli --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the DSP design and milestone roadmap.
+See [docs/architecture.md](docs/architecture.md) for the DSP design and [skills/soundbed/SKILL.md](skills/soundbed/SKILL.md) for AI agent usage instructions.
 
 ## License
 
