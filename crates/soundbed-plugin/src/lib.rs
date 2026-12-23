@@ -656,6 +656,13 @@ fn draw_editor(
                             .size(11.0)
                             .color(TEXT_MUTED),
                     );
+                    ui.add_space(6.0);
+                    ui.hyperlink_to(
+                        egui::RichText::new("github.com/shimco/soundbed")
+                            .size(11.0)
+                            .color(ACCENT),
+                        SoundbedPlugin::URL,
+                    );
                 });
             });
             ui.add_space(8.0);
