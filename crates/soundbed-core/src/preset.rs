@@ -243,18 +243,98 @@ impl Preset {
         if !self.room.is_finite() || !(0.0..=1.0).contains(&self.room) {
             return Err("room must be in [0.0, 1.0]".to_string());
         }
+        if !self.fade_in_ms.is_finite() || self.fade_in_ms < 0.0 {
+            return Err("fade_in_ms must be finite and >= 0.0".to_string());
+        }
+        if !self.fade_out_ms.is_finite() || self.fade_out_ms < 0.0 {
+            return Err("fade_out_ms must be finite and >= 0.0".to_string());
+        }
         for (i, layer) in self.layers.iter().enumerate() {
-            if let LayerConfig::Ocean {
-                wave_period_sec, ..
-            } = layer
-            {
-                if !wave_period_sec.is_finite() || *wave_period_sec < 2.0 {
-                    return Err(format!("layer {i} (ocean): wave_period_sec must be >= 2.0"));
+            let finite_check = |label: &str, v: f32| -> Result<(), String> {
+                if !v.is_finite() {
+                    Err(format!("layer {i}: '{label}' must be finite"))
+                } else {
+                    Ok(())
                 }
-            }
-            if let LayerConfig::Tape { hum_hz, .. } = layer {
-                if !hum_hz.is_finite() || *hum_hz < 20.0 || *hum_hz > 120.0 {
-                    return Err(format!("layer {i} (tape): hum_hz must be in [20, 120]"));
+            };
+            match *layer {
+                LayerConfig::Rain {
+                    level,
+                    intensity,
+                    density,
+                    swell,
+                    ..
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("intensity", intensity)?;
+                    finite_check("density", density)?;
+                    finite_check("swell", swell)?;
+                }
+                LayerConfig::Vinyl {
+                    level,
+                    hiss,
+                    crackle,
+                    pops,
+                    rumble,
+                    ..
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("hiss", hiss)?;
+                    finite_check("crackle", crackle)?;
+                    finite_check("pops", pops)?;
+                    finite_check("rumble", rumble)?;
+                }
+                LayerConfig::Fireplace {
+                    level,
+                    rumble,
+                    flames,
+                    crackle,
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("rumble", rumble)?;
+                    finite_check("flames", flames)?;
+                    finite_check("crackle", crackle)?;
+                }
+                LayerConfig::Tape {
+                    level,
+                    hiss,
+                    hum_hz,
+                    hum_level,
+                    warmth,
+                    flutter,
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("hiss", hiss)?;
+                    finite_check("hum_level", hum_level)?;
+                    finite_check("warmth", warmth)?;
+                    finite_check("flutter", flutter)?;
+                    if !hum_hz.is_finite() || !(20.0..=120.0).contains(&hum_hz) {
+                        return Err(format!("layer {i} (tape): hum_hz must be in [20, 120]"));
+                    }
+                }
+                LayerConfig::Wind {
+                    level,
+                    speed,
+                    gusts,
+                    whistle,
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("speed", speed)?;
+                    finite_check("gusts", gusts)?;
+                    finite_check("whistle", whistle)?;
+                }
+                LayerConfig::Ocean {
+                    level,
+                    wave_period_sec,
+                    foam,
+                    depth,
+                } => {
+                    finite_check("level", level)?;
+                    finite_check("foam", foam)?;
+                    finite_check("depth", depth)?;
+                    if !wave_period_sec.is_finite() || wave_period_sec < 2.0 {
+                        return Err(format!("layer {i} (ocean): wave_period_sec must be >= 2.0"));
+                    }
                 }
             }
         }

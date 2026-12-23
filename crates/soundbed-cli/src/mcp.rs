@@ -251,10 +251,12 @@ fn tool_render(args: &Value) -> Result<Value, String> {
         .get("duration_sec")
         .and_then(Value::as_f64)
         .unwrap_or(15.0);
-    let sample_rate = args
+    let sample_rate_u64 = args
         .get("sample_rate")
         .and_then(Value::as_u64)
-        .unwrap_or(48_000) as u32;
+        .unwrap_or(48_000);
+    let sample_rate = u32::try_from(sample_rate_u64)
+        .map_err(|_| format!("sample_rate {sample_rate_u64} out of supported range"))?;
     let seed = args.get("seed").and_then(Value::as_u64);
     let bit_depth = match args
         .get("bit_depth")
