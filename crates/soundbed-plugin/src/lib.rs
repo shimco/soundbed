@@ -400,9 +400,9 @@ impl Default for SoundbedPlugin {
 
 impl Plugin for SoundbedPlugin {
     const NAME: &'static str = "Soundbed";
-    const VENDOR: &'static str = "Amplify Strategies";
+    const VENDOR: &'static str = "shimco";
     const URL: &'static str = "https://github.com/shimco/soundbed";
-    const EMAIL: &'static str = "graham@amplifystrategies.com";
+    const EMAIL: &'static str = "828092+shimco@users.noreply.github.com";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
 
     // Zero audio inputs + stereo main output (required for Ableton Live 12 compatibility).
@@ -441,7 +441,9 @@ impl Plugin for SoundbedPlugin {
         create_egui_editor(
             self.params.editor_state.clone(),
             (),
-            |_, _| {},
+            |egui_ctx, _| {
+                apply_theme(egui_ctx);
+            },
             move |egui_ctx, setter, _state| {
                 draw_editor(egui_ctx, setter, &params, &ui_state);
             },
@@ -615,144 +617,217 @@ impl Plugin for SoundbedPlugin {
     }
 }
 
+const BG_DARK: egui::Color32 = egui::Color32::from_rgb(20, 22, 26);
+const CARD_BG: egui::Color32 = egui::Color32::from_rgb(29, 32, 38);
+const CARD_BG_ACTIVE: egui::Color32 = egui::Color32::from_rgb(33, 39, 43);
+const BORDER: egui::Color32 = egui::Color32::from_rgb(48, 53, 62);
+const ACCENT: egui::Color32 = egui::Color32::from_rgb(110, 181, 160);
+const TEXT_PRIMARY: egui::Color32 = egui::Color32::from_rgb(232, 235, 240);
+const TEXT_MUTED: egui::Color32 = egui::Color32::from_rgb(138, 146, 158);
+
+fn apply_theme(ctx: &egui::Context) {
+    let mut visuals = egui::Visuals::dark();
+    visuals.panel_fill = BG_DARK;
+    visuals.window_fill = BG_DARK;
+    visuals.extreme_bg_color = egui::Color32::from_rgb(14, 16, 19);
+    visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(38, 42, 50);
+    visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(48, 54, 64);
+    visuals.widgets.active.bg_fill = ACCENT;
+    visuals.selection.bg_fill = ACCENT.linear_multiply(0.35);
+    visuals.selection.stroke = egui::Stroke::new(1.0, ACCENT);
+    ctx.set_visuals(visuals);
+}
+
+fn fmt_value(param: &FloatParam) -> String {
+    let v = param.value();
+    match param.name() {
+        "Gain" => format!("{v:+.1} dB"),
+        "Carrier" | "Beat" => format!("{v:.2} Hz"),
+        "Ocean Period" => format!("{v:.1} s"),
+        _ => format!("{:.0}%", v * 100.0),
+    }
+}
+
 fn draw_editor(
     ctx: &egui::Context,
     setter: &ParamSetter,
     p: &SoundbedParams,
     ui_state: &Arc<Mutex<UiState>>,
 ) {
-    egui::CentralPanel::default().show(ctx, |ui| {
-        ui.horizontal(|ui| {
-            ui.heading("soundbed");
-            ui.label("Procedural ambient & lo-fi beds — use one layer or stack multiple");
-        });
-        ui.separator();
-
-        // Master row
-        ui.horizontal(|ui| {
-            float_slider(ui, setter, "Gain dB", &p.gain_db);
-            float_slider(ui, setter, "Softness", &p.softness);
-            float_slider(ui, setter, "Width", &p.width);
-            float_slider(ui, setter, "Room", &p.room);
-            float_slider(ui, setter, "Air", &p.air);
-        });
-        ui.separator();
-
-        egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
-            layer_card(
-                ui,
-                setter,
-                &p.rain_on,
-                "Rain",
-                "Rain wash (280 Hz - 4.6 kHz) + filtered-noise glass droplets (1.6 - 5.2 kHz)",
-                |ui| {
-                    float_slider(ui, setter, "Level", &p.rain_level);
-                    float_slider(ui, setter, "Intensity", &p.rain_intensity);
-                    float_slider(ui, setter, "Density", &p.rain_density);
-                },
-            );
-            layer_card(
-                ui,
-                setter,
-                &p.vinyl_on,
-                "Vinyl (33⅓ RPM)",
-                "Warm stylus hiss (>700 Hz), turntable rumble (<65 Hz), periodic dust ticks & crackle",
-                |ui| {
-                    float_slider(ui, setter, "Level", &p.vinyl_level);
-                    float_slider(ui, setter, "Hiss", &p.vinyl_hiss);
-                    float_slider(ui, setter, "Crackle", &p.vinyl_crackle);
-                    float_slider(ui, setter, "Pops", &p.vinyl_pops);
-                },
-            );
-            layer_card(
-                ui,
-                setter,
-                &p.fire_on,
-                "Fireplace",
-                "Hearth rumble (<165 Hz), warm flames (210 - 550 Hz) & organic wood-snap bursts",
-                |ui| {
-                    float_slider(ui, setter, "Level", &p.fire_level);
-                    float_slider(ui, setter, "Crackle", &p.fire_crackle);
-                },
-            );
-            layer_card(
-                ui,
-                setter,
-                &p.tape_on,
-                "Tape & Room Tone",
-                "Analog hiss (95 Hz - 5 kHz), faint 50 Hz mains hum & subtle flutter drift",
-                |ui| {
-                    float_slider(ui, setter, "Level", &p.tape_level);
-                    float_slider(ui, setter, "Hiss", &p.tape_hiss);
-                    float_slider(ui, setter, "Hum", &p.tape_hum);
-                },
-            );
-            layer_card(
-                ui,
-                setter,
-                &p.wind_on,
-                "Wind",
-                "Drifting bandpass turbulence (140 - 980 Hz) with slow organic gusts",
-                |ui| {
-                    float_slider(ui, setter, "Level", &p.wind_level);
-                    float_slider(ui, setter, "Speed", &p.wind_speed);
-                    float_slider(ui, setter, "Gusts", &p.wind_gusts);
-                },
-            );
-            layer_card(
-                ui,
-                setter,
-                &p.ocean_on,
-                "Ocean Surf",
-                "Incommensurate wave swells (<1.3 kHz) with receding foam hiss (>1.2 kHz)",
-                |ui| {
-                    float_slider(ui, setter, "Level", &p.ocean_level);
-                    float_slider(ui, setter, "Period (s)", &p.ocean_period);
-                    float_slider(ui, setter, "Foam", &p.ocean_foam);
-                },
-            );
-            let band = binaural_band_label(p.bin_beat_hz.value());
-            let bin_desc = format!(
-                "Carrier {:.1} Hz | Beat {:.2} Hz — {band} (headphones recommended)",
-                p.bin_carrier_hz.value(),
-                p.bin_beat_hz.value()
-            );
-            layer_card(ui, setter, &p.bin_on, "Binaural Beats", &bin_desc, |ui| {
-                float_slider(ui, setter, "Level", &p.bin_level);
-                float_slider(ui, setter, "Carrier Hz", &p.bin_carrier_hz);
-                float_slider(ui, setter, "Beat Hz", &p.bin_beat_hz);
-                float_slider(ui, setter, "Warmth", &p.bin_warmth);
-                float_slider(ui, setter, "Drift", &p.bin_drift);
-                float_slider(ui, setter, "Sway", &p.bin_sway);
-            });
-        });
-
-        ui.separator();
-        if let Ok(mut st) = ui_state.lock() {
+    egui::CentralPanel::default()
+        .frame(
+            egui::Frame::central_panel(&ctx.style())
+                .fill(BG_DARK)
+                .inner_margin(14.0),
+        )
+        .show(ctx, |ui| {
+            // Header
             ui.horizontal(|ui| {
-                ui.label("Preset:");
-                ui.text_edit_singleline(&mut st.preset_path);
-                if ui.button("Load JSON").clicked() {
-                    let path = st.preset_path.clone();
-                    match load_preset_into_params(Path::new(&path), setter, p) {
-                        Ok((name, seed)) => {
-                            st.active_seed = seed;
-                            st.status = format!("Loaded '{name}' (seed={seed})");
-                        }
-                        Err(err) => st.status = format!("Load error: {err}"),
-                    }
-                }
-                if ui.button("Save JSON").clicked() {
-                    let path = st.preset_path.clone();
-                    match export_preset(p, st.active_seed).save_json(Path::new(&path)) {
-                        Ok(()) => st.status = format!("Saved '{path}' (seed={})", st.active_seed),
-                        Err(err) => st.status = format!("Save error: {err}"),
-                    }
-                }
+                ui.label(
+                    egui::RichText::new("SOUNDBED")
+                        .size(18.0)
+                        .strong()
+                        .color(TEXT_PRIMARY),
+                );
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new("Procedural ambient, lo-fi & binaural beds")
+                        .size(12.0)
+                        .color(TEXT_MUTED),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(concat!("v", env!("CARGO_PKG_VERSION")))
+                            .size(11.0)
+                            .color(TEXT_MUTED),
+                    );
+                });
             });
-            ui.small(&st.status);
-        }
-    });
+            ui.add_space(8.0);
+
+            // Master knob strip (fits cleanly across full width, zero clipping)
+            egui::Frame::new()
+                .fill(CARD_BG)
+                .stroke(egui::Stroke::new(1.0, BORDER))
+                .corner_radius(6.0)
+                .inner_margin(egui::Margin::symmetric(14, 10))
+                .show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    ui.columns(5, |cols| {
+                        rotary_knob(&mut cols[0], setter, "GAIN", &p.gain_db);
+                        rotary_knob(&mut cols[1], setter, "SOFTNESS", &p.softness);
+                        rotary_knob(&mut cols[2], setter, "WIDTH", &p.width);
+                        rotary_knob(&mut cols[3], setter, "ROOM", &p.room);
+                        rotary_knob(&mut cols[4], setter, "AIR", &p.air);
+                    });
+                });
+            ui.add_space(10.0);
+
+            // Scrollable full-width layer cards
+            let footer_reserve = 56.0;
+            egui::ScrollArea::vertical()
+                .max_height((ui.available_height() - footer_reserve).max(160.0))
+                .show(ui, |ui| {
+                    layer_card(
+                        ui,
+                        setter,
+                        &p.rain_on,
+                        "Rain",
+                        "280 Hz - 4.6 kHz wash  ·  1.6 - 5.2 kHz glass droplets",
+                        |ui| {
+                            rotary_knob(ui, setter, "LEVEL", &p.rain_level);
+                            rotary_knob(ui, setter, "INTENSITY", &p.rain_intensity);
+                            rotary_knob(ui, setter, "DENSITY", &p.rain_density);
+                        },
+                    );
+                    layer_card(
+                        ui,
+                        setter,
+                        &p.vinyl_on,
+                        "Vinyl (33⅓ RPM)",
+                        ">700 Hz hiss  ·  <65 Hz rumble  ·  periodic dust ticks & soft pops",
+                        |ui| {
+                            rotary_knob(ui, setter, "LEVEL", &p.vinyl_level);
+                            rotary_knob(ui, setter, "HISS", &p.vinyl_hiss);
+                            rotary_knob(ui, setter, "CRACKLE", &p.vinyl_crackle);
+                            rotary_knob(ui, setter, "POPS", &p.vinyl_pops);
+                        },
+                    );
+                    layer_card(
+                        ui,
+                        setter,
+                        &p.fire_on,
+                        "Fireplace",
+                        "<165 Hz rumble  ·  210 - 550 Hz flames  ·  wood-snap crackle",
+                        |ui| {
+                            rotary_knob(ui, setter, "LEVEL", &p.fire_level);
+                            rotary_knob(ui, setter, "CRACKLE", &p.fire_crackle);
+                        },
+                    );
+                    layer_card(
+                        ui,
+                        setter,
+                        &p.tape_on,
+                        "Tape & Room Tone",
+                        "95 Hz - 5 kHz hiss  ·  50 Hz mains hum  ·  subtle flutter drift",
+                        |ui| {
+                            rotary_knob(ui, setter, "LEVEL", &p.tape_level);
+                            rotary_knob(ui, setter, "HISS", &p.tape_hiss);
+                            rotary_knob(ui, setter, "HUM", &p.tape_hum);
+                        },
+                    );
+                    layer_card(
+                        ui,
+                        setter,
+                        &p.wind_on,
+                        "Wind",
+                        "140 - 980 Hz drifting bandpass turbulence & organic gusts",
+                        |ui| {
+                            rotary_knob(ui, setter, "LEVEL", &p.wind_level);
+                            rotary_knob(ui, setter, "SPEED", &p.wind_speed);
+                            rotary_knob(ui, setter, "GUSTS", &p.wind_gusts);
+                        },
+                    );
+                    layer_card(
+                        ui,
+                        setter,
+                        &p.ocean_on,
+                        "Ocean Surf",
+                        "<1.3 kHz rolling swells  ·  >1.2 kHz receding foam hiss",
+                        |ui| {
+                            rotary_knob(ui, setter, "LEVEL", &p.ocean_level);
+                            rotary_knob(ui, setter, "PERIOD", &p.ocean_period);
+                            rotary_knob(ui, setter, "FOAM", &p.ocean_foam);
+                        },
+                    );
+                    let band = binaural_band_label(p.bin_beat_hz.value());
+                    let bin_desc = format!(
+                        "{:.1} Hz carrier  ·  {:.2} Hz beat — {band} (headphones)",
+                        p.bin_carrier_hz.value(),
+                        p.bin_beat_hz.value()
+                    );
+                    layer_card(ui, setter, &p.bin_on, "Binaural Beats", &bin_desc, |ui| {
+                        rotary_knob(ui, setter, "LEVEL", &p.bin_level);
+                        rotary_knob(ui, setter, "CARRIER", &p.bin_carrier_hz);
+                        rotary_knob(ui, setter, "BEAT", &p.bin_beat_hz);
+                        rotary_knob(ui, setter, "WARMTH", &p.bin_warmth);
+                        rotary_knob(ui, setter, "DRIFT", &p.bin_drift);
+                        rotary_knob(ui, setter, "SWAY", &p.bin_sway);
+                    });
+                });
+
+            ui.add_space(6.0);
+            if let Ok(mut st) = ui_state.lock() {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("Preset").color(TEXT_MUTED).size(12.0));
+                    let path_width = (ui.available_width() - 160.0).max(160.0);
+                    ui.add_sized(
+                        [path_width, 24.0],
+                        egui::TextEdit::singleline(&mut st.preset_path),
+                    );
+                    if ui.button("Load JSON").clicked() {
+                        let path = st.preset_path.clone();
+                        match load_preset_into_params(Path::new(&path), setter, p) {
+                            Ok((name, seed)) => {
+                                st.active_seed = seed;
+                                st.status = format!("Loaded '{name}' (seed={seed})");
+                            }
+                            Err(err) => st.status = format!("Load error: {err}"),
+                        }
+                    }
+                    if ui.button("Save JSON").clicked() {
+                        let path = st.preset_path.clone();
+                        match export_preset(p, st.active_seed).save_json(Path::new(&path)) {
+                            Ok(()) => {
+                                st.status = format!("Saved '{path}' (seed={})", st.active_seed);
+                            }
+                            Err(err) => st.status = format!("Save error: {err}"),
+                        }
+                    }
+                });
+                ui.label(egui::RichText::new(&st.status).size(11.0).color(TEXT_MUTED));
+            }
+        });
 }
 
 fn layer_card(
@@ -764,42 +839,137 @@ fn layer_card(
     controls: impl FnOnce(&mut egui::Ui),
 ) {
     let mut enabled = toggle.value();
-    egui::Frame::group(ui.style()).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            if ui
-                .checkbox(&mut enabled, egui::RichText::new(title).strong())
-                .changed()
-            {
-                setter.begin_set_parameter(toggle);
-                setter.set_parameter(toggle, enabled);
-                setter.end_set_parameter(toggle);
+    let bg = if enabled { CARD_BG_ACTIVE } else { CARD_BG };
+    let stroke = if enabled {
+        egui::Stroke::new(1.0, ACCENT.linear_multiply(0.65))
+    } else {
+        egui::Stroke::new(1.0, BORDER)
+    };
+    let title_color = if enabled { TEXT_PRIMARY } else { TEXT_MUTED };
+
+    egui::Frame::new()
+        .fill(bg)
+        .stroke(stroke)
+        .corner_radius(6.0)
+        .inner_margin(egui::Margin::symmetric(12, 8))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.horizontal(|ui| {
+                if ui
+                    .checkbox(
+                        &mut enabled,
+                        egui::RichText::new(title).strong().color(title_color),
+                    )
+                    .changed()
+                {
+                    setter.begin_set_parameter(toggle);
+                    setter.set_parameter(toggle, enabled);
+                    setter.end_set_parameter(toggle);
+                }
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new(description)
+                        .size(11.0)
+                        .color(TEXT_MUTED),
+                );
+            });
+            if enabled {
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 18.0;
+                    controls(ui);
+                });
             }
-            ui.small(description);
         });
-        if enabled {
-            ui.horizontal_wrapped(controls);
-        }
-    });
-    ui.add_space(4.0);
+    ui.add_space(6.0);
 }
 
-fn float_slider(ui: &mut egui::Ui, setter: &ParamSetter, label: &str, param: &FloatParam) {
+/// Compact vertical-drag rotary knob drawn purely with `egui::Painter` (zero extra deps).
+fn rotary_knob(ui: &mut egui::Ui, setter: &ParamSetter, label: &str, param: &FloatParam) {
+    let size = 34.0;
     let mut val = param.modulated_normalized_value();
-    let res = ui.add(
-        egui::Slider::new(&mut val, 0.0..=1.0)
-            .text(label)
-            .show_value(false),
-    );
-    if res.drag_started() {
-        setter.begin_set_parameter(param);
-    }
-    if res.changed() {
-        setter.set_parameter_normalized(param, val);
-    }
-    if res.drag_stopped() {
-        setter.end_set_parameter(param);
-    }
-    ui.small(param.to_string());
+
+    ui.vertical_centered(|ui| {
+        ui.set_min_width(64.0);
+        let (rect, resp) =
+            ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::click_and_drag());
+
+        if resp.drag_started() {
+            setter.begin_set_parameter(param);
+        }
+        if resp.dragged() {
+            let delta = -resp.drag_delta().y * 0.005;
+            val = (val + delta).clamp(0.0, 1.0);
+            setter.set_parameter_normalized(param, val);
+        }
+        if resp.drag_stopped() {
+            setter.end_set_parameter(param);
+        }
+        if resp.double_clicked() {
+            setter.begin_set_parameter(param);
+            setter.set_parameter_normalized(param, param.default_normalized_value());
+            setter.end_set_parameter(param);
+            val = param.default_normalized_value();
+        }
+
+        let painter = ui.painter();
+        let center = rect.center();
+        let radius = size * 0.44;
+        let start_angle = 135.0_f32.to_radians();
+        let sweep = 270.0_f32.to_radians();
+        let end_angle = start_angle + sweep * val;
+
+        // Track arc
+        draw_arc(
+            painter,
+            center,
+            radius,
+            start_angle,
+            start_angle + sweep,
+            egui::Stroke::new(3.0, egui::Color32::from_rgb(56, 62, 72)),
+        );
+        // Active value arc
+        if val > 0.005 {
+            draw_arc(
+                painter,
+                center,
+                radius,
+                start_angle,
+                end_angle,
+                egui::Stroke::new(3.0, ACCENT),
+            );
+        }
+        // Knob body + indicator line
+        painter.circle_filled(center, radius * 0.72, egui::Color32::from_rgb(42, 46, 54));
+        let tip = center + egui::vec2(end_angle.cos(), end_angle.sin()) * (radius * 0.62);
+        painter.line_segment([center, tip], egui::Stroke::new(2.0, TEXT_PRIMARY));
+
+        ui.label(egui::RichText::new(label).size(9.5).color(TEXT_MUTED));
+        ui.label(
+            egui::RichText::new(fmt_value(param))
+                .size(10.5)
+                .color(TEXT_PRIMARY),
+        );
+    });
+}
+
+fn draw_arc(
+    painter: &egui::Painter,
+    center: egui::Pos2,
+    radius: f32,
+    start: f32,
+    end: f32,
+    stroke: egui::Stroke,
+) {
+    let steps = 20;
+    let pts: Vec<egui::Pos2> = (0..=steps)
+        .map(|i| {
+            let t = i as f32 / steps as f32;
+            let a = start + (end - start) * t;
+            center + egui::vec2(a.cos(), a.sin()) * radius
+        })
+        .collect();
+    painter.add(egui::Shape::line(pts, stroke));
 }
 
 fn load_preset_into_params(
@@ -1009,7 +1179,7 @@ fn set_bool(setter: &ParamSetter, param: &BoolParam, value: bool) {
 }
 
 impl ClapPlugin for SoundbedPlugin {
-    const CLAP_ID: &'static str = "com.amplifystrategies.soundbed";
+    const CLAP_ID: &'static str = "com.shimco.soundbed";
     const CLAP_DESCRIPTION: Option<&'static str> =
         Some("Procedural ambient, lo-fi, and evolving binaural sound bed generator");
     const CLAP_MANUAL_URL: Option<&'static str> = Some(Self::URL);
@@ -1022,7 +1192,7 @@ impl ClapPlugin for SoundbedPlugin {
 }
 
 impl Vst3Plugin for SoundbedPlugin {
-    const VST3_CLASS_ID: [u8; 16] = *b"AmpStrSoundbed01";
+    const VST3_CLASS_ID: [u8; 16] = *b"ShimcoSoundbed01";
     const VST3_SUBCATEGORIES: &'static [Vst3SubCategory] = &[
         Vst3SubCategory::Instrument,
         Vst3SubCategory::Synth,
