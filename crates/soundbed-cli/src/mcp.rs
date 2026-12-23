@@ -180,9 +180,14 @@ fn call_tool(params: &Value) -> Result<Value, String> {
 }
 
 fn tool_list_presets(args: &Value) -> Result<Value, String> {
-    let dir = args.get("dir").and_then(Value::as_str).unwrap_or("presets");
-    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
-        .map_err(|e| format!("failed to read {dir}: {e}"))?
+    let default_dir = crate::default_presets_dir();
+    let dir = args
+        .get("dir")
+        .and_then(Value::as_str)
+        .map(PathBuf::from)
+        .unwrap_or(default_dir);
+    let mut entries: Vec<PathBuf> = fs::read_dir(&dir)
+        .map_err(|e| format!("failed to read {}: {e}", dir.display()))?
         .filter_map(|e| e.ok().map(|entry| entry.path()))
         .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
         .collect();
