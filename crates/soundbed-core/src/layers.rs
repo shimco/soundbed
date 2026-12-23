@@ -236,11 +236,29 @@ pub struct RainLayer {
 }
 
 impl RainLayer {
-    pub fn set_params(&mut self, level: f32, intensity: f32, density: f32, swell: f32) {
+    pub fn set_params(
+        &mut self,
+        level: f32,
+        intensity: f32,
+        density: f32,
+        swell: f32,
+        surface: RainSurface,
+    ) {
         self.level = level.clamp(0.0, 1.5);
         self.intensity = intensity.clamp(0.0, 1.0);
         self.density = density.clamp(0.0, 1.0);
         self.swell = swell.clamp(0.0, 1.0);
+        if self.surface != surface {
+            self.surface = surface;
+            let wash_lp = match surface {
+                RainSurface::Glass => 4600.0,
+                RainSurface::Leaves => 5800.0,
+                RainSurface::Tin => 6800.0,
+                RainSurface::Concrete => 3400.0,
+            };
+            self.wash_lp_l.set_cutoff(self.sr, wash_lp);
+            self.wash_lp_r.set_cutoff(self.sr, wash_lp);
+        }
     }
 
     pub fn new(
