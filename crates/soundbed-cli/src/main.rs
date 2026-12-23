@@ -1,5 +1,7 @@
 //! Headless CLI renderer for `soundbed` procedural ambient & lo-fi sound beds.
 
+mod mcp;
+
 use clap::{Parser, Subcommand, ValueEnum};
 use hound::{SampleFormat, WavSpec, WavWriter};
 use serde::Serialize;
@@ -55,6 +57,8 @@ enum Commands {
         #[command(subcommand)]
         action: PresetCommands,
     },
+    /// Serve MCP (JSON-RPC 2.0) over stdin and stdout.
+    Mcp,
 }
 
 #[derive(Subcommand)]
@@ -78,7 +82,7 @@ enum PresetCommands {
 }
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
-enum BitDepth {
+pub(crate) enum BitDepth {
     #[value(name = "16")]
     Int16,
     #[value(name = "24")]
@@ -88,7 +92,7 @@ enum BitDepth {
 }
 
 impl BitDepth {
-    fn as_label(self) -> &'static str {
+    pub(crate) fn as_label(self) -> &'static str {
         match self {
             BitDepth::Int16 => "16-bit int",
             BitDepth::Int24 => "24-bit int",
@@ -98,21 +102,21 @@ impl BitDepth {
 }
 
 #[derive(Serialize)]
-struct RenderReport {
-    preset: String,
-    preset_name: String,
-    output: String,
-    bit_depth: String,
-    sample_rate: u32,
-    channels: u16,
-    frames: usize,
-    duration_sec: f64,
-    peak_db: f32,
-    rms_db: f32,
-    seed: u64,
+pub(crate) struct RenderReport {
+    pub(crate) preset: String,
+    pub(crate) preset_name: String,
+    pub(crate) output: String,
+    pub(crate) bit_depth: String,
+    pub(crate) sample_rate: u32,
+    pub(crate) channels: u16,
+    pub(crate) frames: usize,
+    pub(crate) duration_sec: f64,
+    pub(crate) peak_db: f32,
+    pub(crate) rms_db: f32,
+    pub(crate) seed: u64,
 }
 
-fn write_wav(
+pub(crate) fn write_wav(
     path: &Path,
     buf: &[(f32, f32)],
     sample_rate: u32,
@@ -271,6 +275,7 @@ fn run() -> Result<(), String> {
                 Ok(())
             }
         },
+        Commands::Mcp => mcp::serve_stdio(),
     }
 }
 
