@@ -8,6 +8,7 @@ use serde::Serialize;
 use soundbed_core::preset::Preset;
 use soundbed_core::Engine;
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -185,6 +186,15 @@ pub(crate) fn write_wav(
         .map_err(|e| format!("failed to finalize WAV: {e}"))
 }
 
+fn print_line_safe(line: &str) -> Result<(), String> {
+    let mut out = io::stdout().lock();
+    match writeln!(out, "{line}") {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        Err(e) => Err(format!("stdout error: {e}")),
+    }
+}
+
 pub(crate) fn default_presets_dir() -> PathBuf {
     let local = PathBuf::from("presets");
     if local.is_dir() {
@@ -282,21 +292,23 @@ fn run() -> Result<(), String> {
                 for path in entries {
                     match Preset::load_json(&path) {
                         Ok(p) => {
-                            println!(
+                            print_line_safe(&format!(
                                 "{}  —  {} ({} layer(s), seed={})",
                                 path.display(),
                                 p.name,
                                 p.layers.len(),
                                 p.seed
-                            );
+                            ))?;
                             if !p.frequency_info.is_empty() {
-                                println!("    Hz: {}", p.frequency_info);
+                                print_line_safe(&format!("    Hz: {}", p.frequency_info))?;
                             }
                             if !p.description.is_empty() {
-                                println!("    {}", p.description);
+                                print_line_safe(&format!("    {}", p.description))?;
                             }
                         }
-                        Err(err) => println!("{}  —  [INVALID: {err}]", path.display()),
+                        Err(err) => {
+                            print_line_safe(&format!("{}  —  [INVALID: {err}]", path.display()))?;
+                        }
                     }
                 }
                 Ok(())
