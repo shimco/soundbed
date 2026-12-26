@@ -47,6 +47,24 @@ Global field-recording shaping: `air` (subtle distant rumble + wide breathing at
 - `presets/binaural_theta_rain.json` — `10 Hz → 6 Hz` sweep over rain on glass
 - `presets/binaural_alpha_tape.json` — `7.83 Hz` Schumann bed over warm tape
 
+## Install
+
+### Homebrew (macOS & Linux)
+
+```bash
+brew install shimco/tap/soundbed
+```
+
+### Linux / Debian (Pre-built Tarball)
+
+```bash
+curl -fsSL https://github.com/shimco/soundbed/releases/latest/download/soundbed_linux_amd64.tar.gz \
+  | tar -xz -C /tmp
+sudo install -m 0755 /tmp/soundbed /usr/local/bin/soundbed
+mkdir -p ~/.local/share/soundbed
+cp -R /tmp/presets ~/.local/share/soundbed/
+```
+
 ## Quick Start (CLI)
 
 ```bash
